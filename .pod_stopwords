@@ -32,6 +32,7 @@ backend
 backends
 BackPAN
 backtick
+bareword
 basename
 Baugh
 bugtracker

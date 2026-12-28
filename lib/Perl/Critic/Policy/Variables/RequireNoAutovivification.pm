@@ -13,8 +13,9 @@ use List::Util qw{ any };
 use Readonly;
 use Scalar::Util qw{ refaddr };
 
-use Perl::Critic::Utils qw{ :severities is_assignment_operator is_function_call is_perl_builtin };
-use parent              qw{Perl::Critic::Policy};
+use Perl::Critic::Autovivification qw{ pragmas_in is_covered ancestor_addresses };
+use Perl::Critic::Utils            qw{ :severities is_assignment_operator is_function_call is_perl_builtin };
+use parent                         qw{Perl::Critic::Policy};
 
 =head1 Perl::Critic::Policy::Variables::RequireNoAutovivification
 
@@ -151,13 +152,6 @@ Readonly::Hash my %EXPL => (
     delete => q{Say "no autovivification;" in this scope: delete creates every level above the one it deletes ('delete')},
 );
 
-Readonly::Scalar my $PRAGMA => 'autovivification';
-
-# What "no autovivification" turns on without arguments, and every category
-# that "use autovivification" can take away.
-Readonly::Array my @DEFAULT_CATEGORIES => qw{ fetch exists delete };
-Readonly::Hash my %CATEGORY => map { $_ => 1 } @DEFAULT_CATEGORIES, 'store';
-
 # Builtins whose arguments are all lvalues, so perl creates the levels above
 # them whatever the pragma says.  Perl passes the arguments of sprintf that way too.
 Readonly::Hash my %CHANGES_EVERY_ARGUMENT => map { $_ => 1 } qw{ chomp chop sprintf local map grep };
@@ -216,8 +210,12 @@ sub violates {
 
     my @hazards = map { _hazard($_) } _terms($doc) or return;
 
-    my @pragmas = $self->_pragmas($doc);
-    @hazards = grep { !_is_covered( $_, \@pragmas ) } @hazards;
+    my @pragmas = pragmas_in( $doc, $self->{_equivalent_modules} );
+    my @uncovered;
+    foreach my $hazard (@hazards) {
+        push @uncovered, $hazard if !is_covered( $hazard->{pieces}[0], $hazard->{category}, \@pragmas );
+    }
+    @hazards = @uncovered;
 
     # A read inside a cast is part of the expression that the cast is, so only
     # the cast is reported when both are.
@@ -467,125 +465,11 @@ sub _argument_of {
     return is_perl_builtin($word) ? 'fetch' : 'lvalue';
 }
 
-# The pragmas in $doc that turn categories on or off, in order: each is the
-# statement, whether it turns them on, and the categories.
-sub _pragmas {
-    my ( $self, $doc ) = @_;
-
-    my $includes   = $doc->find('PPI::Statement::Include') or return;
-    my %equivalent = %{ $self->{_equivalent_modules} };
-
-    my @pragmas;
-    foreach my $include (@$includes) {
-        my $module = $include->module;
-        my $type   = $include->type;
-        if ( $type eq 'use' && $equivalent{$module} ) {
-            push @pragmas, { statement => $include, on => 1, categories => [@DEFAULT_CATEGORIES] };
-            next;
-        }
-        next unless $module eq $PRAGMA && ( $type eq 'use' || $type eq 'no' );
-
-        my $on         = $type eq 'no';
-        my @words      = _argument_words($include);
-        my @categories = !@words ? () : !defined $words[0] ? ( $on ? @DEFAULT_CATEGORIES : keys %CATEGORY ) : grep { $CATEGORY{$_} } @words;
-        push @pragmas, { statement => $include, on => $on, categories => \@categories } if @categories;
-    }
-    return @pragmas;
-}
-
-# The words of the arguments of $include.  A lone undef when there are no
-# arguments, or arguments that cannot be read without running them, both of
-# which mean the defaults.  An empty list when the arguments are an empty list,
-# since then perl does not call unimport or import at all.
-sub _argument_words {
-    my ($include) = @_;
-
-    my @arguments = $include->arguments;
-    return (undef) unless @arguments;
-
-    my @words;
-    foreach my $argument ( map { _flatten($_) } @arguments ) {
-        if ( $argument->isa('PPI::Token::QuoteLike::Words') ) {
-            push @words, $argument->literal;
-        }
-        elsif ( $argument->isa('PPI::Token::Quote') ) {
-            return (undef) if $argument->can('interpolations') && $argument->interpolations;
-            push @words, $argument->string;
-        }
-        elsif ( $argument->isa('PPI::Token::Word') ) {
-            push @words, $argument->content;
-        }
-        elsif ( !( $argument->isa('PPI::Token::Operator') && $COMMA{ $argument->content } ) ) {
-            return (undef);
-        }
-    }
-    return @words;
-}
-
-# $elem, or the significant tokens inside it when it is a list.
-sub _flatten {
-    my ($elem) = @_;
-
-    my @todo = ($elem);
-    my @flat;
-    while ( my $next = shift @todo ) {
-        if ( !$next->isa('PPI::Structure::List') ) {
-            push @flat, $next;
-            next;
-        }
-        my @inside;
-        foreach my $statement ( $next->schildren ) {
-            push @inside, $statement->schildren;
-        }
-        unshift @todo, @inside;
-    }
-    return @flat;
-}
-
-# Whether the pragmas in scope at $hazard turn on the category it needs.
-sub _is_covered {
-    my ( $hazard, $pragmas ) = @_;
-
-    my ($at) = @{ $hazard->{pieces} };
-    my %on;
-    foreach my $pragma ( grep { _is_in_scope( $_->{statement}, $at ) } @$pragmas ) {
-        foreach my $category ( @{ $pragma->{categories} } ) {
-            if ( $pragma->{on} ) { $on{$category} = 1 }
-            else                 { delete $on{$category} }
-        }
-    }
-    return $on{ $hazard->{category} };
-}
-
-# Whether $statement is in a block around $elem, and before it.  The lexical
-# scope of a pragma is the rest of the block that it is in.
-sub _is_in_scope {
-    my ( $statement, $elem ) = @_;
-
-    my $scope    = refaddr( $statement->parent );
-    my %ancestor = map { $_ => 1 } _ancestor_addresses($elem);
-    return unless $ancestor{$scope};
-
-    my ( $statement_line, $statement_column ) = @{ $statement->location }[ 0, 1 ];
-    my ( $line,           $column )           = @{ $elem->location }[ 0, 1 ];
-    return $statement_line < $line || ( $statement_line == $line && $statement_column < $column );
-}
-
 # Whether an ancestor of $elem is one of %$blocks, which are keyed by refaddr.
 sub _is_inside {
     my ( $elem, $blocks ) = @_;
 
-    return any { $blocks->{$_} } _ancestor_addresses($elem);
-}
-
-sub _ancestor_addresses {
-    my ($elem) = @_;
-
-    my @ancestors;
-    for ( my $parent = $elem->parent; $parent; $parent = $parent->parent ) {
-        push @ancestors, refaddr($parent);
-    }
-    return @ancestors;
+    return any { $blocks->{$_} } ancestor_addresses($elem);
 }
 
 # Whether $elem is a cast that dereferences, which \ does not.
