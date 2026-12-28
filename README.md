@@ -219,7 +219,7 @@ Current Maintainers:
 
 - troglodyne-bot <morpheus@troglodyne.net>
 - troglodyne-bot <troglodyne-bot@users.noreply.github.com>
-- troglodyne-robot <trogbot@troglodyne.net>
+- Troglodyne LLC Crash Test Dummy <trogbot@troglodyne.net>
 
 # COPYRIGHT AND LICENSE
 
