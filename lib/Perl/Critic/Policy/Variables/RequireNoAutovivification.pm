@@ -178,11 +178,11 @@ Readonly::Hash my %AGGREGATE_CAST => map { $_ => 1 } qw{ @ % };
 
 =head3 supported_parameters
 
-=head3 default_severity
+C<equivalent_modules>, as L</CONFIGURATION> describes it.
 
-=head3 default_themes
+Returns a list of HashRef, one for each parameter.
 
-=head3 applies_to
+    my @parameters = $policy->supported_parameters();
 
 =cut
 
@@ -197,11 +197,52 @@ sub supported_parameters {
     );
 }
 
+=head3 default_severity
+
+Medium: the code works, and leaves a key behind that a later read can trip on.
+
+Returns Int, the severity.
+
+    my $severity = $policy->default_severity();
+
+=cut
+
 sub default_severity { return $SEVERITY_MEDIUM }
-sub default_themes   { return qw{ bugs } }
-sub applies_to       { return 'PPI::Document' }
+
+=head3 default_themes
+
+C<bugs>.
+
+Returns a list of Str, the themes.
+
+    my @themes = $policy->default_themes();
+
+=cut
+
+sub default_themes { return qw{ bugs } }
+
+=head3 applies_to
+
+The document, because whether a read is covered depends on the pragmas
+around it.
+
+Returns a list of Str, the classes of PPI element that L</violates> gets.
+
+    my @classes = $policy->applies_to();
+
+=cut
+
+sub applies_to { return 'PPI::Document' }
 
 =head3 violates
+
+One violation for each read through an element that no pragma in scope
+covers, at the start of the read.
+
+Returns a list of Perl::Critic::Violation objects, which is empty when every
+such read is covered.
+
+    my @violations = $policy->violates( $doc, $doc );
 
 =cut
 

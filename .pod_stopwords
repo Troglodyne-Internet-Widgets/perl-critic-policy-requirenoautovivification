@@ -35,6 +35,7 @@ backtick
 bareword
 basename
 Baugh
+Bool
 bugtracker
 checksummed
 checksumming
@@ -104,6 +105,7 @@ hardcoded
 hardcodes
 hardcoding
 hashref
+HashRef
 heredoc
 hostname
 hotplug
@@ -167,6 +169,7 @@ perltidy
 PKI
 plaintext
 POSIX
+PPI
 pragma
 pragmas
 preflight
@@ -200,6 +203,7 @@ sshd
 SSL
 stdin
 stdout
+Str
 Subclasses
 subdir
 subdirectory

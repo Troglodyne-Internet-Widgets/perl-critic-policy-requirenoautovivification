@@ -44,6 +44,8 @@ true for C<no autovivification>; and C<categories>, an array of names.  A
 C<use> of a module that is a key of C<%equivalent_modules> counts as
 C<no autovivification;>.  A statement that names no category is left out.
 
+Returns a list of HashRef, which is empty when C<$doc> has no such statement.
+
 =cut
 
 Readonly::Scalar my $PRAGMA => 'autovivification';
@@ -136,8 +138,10 @@ sub _flatten {
 
     my $covered = is_covered( $elem, 'delete', \@pragmas );
 
-True when the pragmas from L</pragmas_in> that are in scope at C<$elem> turn
+Whether the pragmas from L</pragmas_in> that are in scope at C<$elem> turn
 on the category.
+
+Returns Bool: true when the category is on at C<$elem>.
 
 =cut
 
@@ -174,6 +178,8 @@ sub _is_in_scope {
     my %ancestor = map { $_ => 1 } ancestor_addresses($elem);
 
 The C<refaddr> of each parent of C<$elem>, nearest first, up to the document.
+
+Returns a list of Int, which is empty for the document itself.
 
 =cut
 
