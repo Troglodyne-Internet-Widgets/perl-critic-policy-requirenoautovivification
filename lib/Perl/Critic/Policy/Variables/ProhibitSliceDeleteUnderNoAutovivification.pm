@@ -38,8 +38,8 @@ of a C<//=> or a C<||=> is, the check puts the read-only undef in its place.
 The assignment then dies.  When the last key is undefined, the check skips the
 whole delete, and says nothing.
 
-No release of the pragma fixes it.  Delete one key at a time, which the
-pragma handles correctly:
+RT #184400 for the pragma has a patch, but no release of the pragma fixes it.
+Delete one key at a time, which the pragma handles correctly:
 
     delete $seen{$_} for @gone;                                    # OK!
     my @values = map { delete $h{$_} } @keys;                      # OK!
@@ -92,11 +92,11 @@ Readonly::Hash my %COMMA       => map { $_ => 1 } ( q{,}, '=>' );
 
 =head3 supported_parameters
 
-=head3 default_severity
+C<equivalent_modules>, as L</CONFIGURATION> describes it.
 
-=head3 default_themes
+Returns a list of HashRef, one for each parameter.
 
-=head3 applies_to
+    my @parameters = $policy->supported_parameters();
 
 =cut
 
@@ -111,11 +111,53 @@ sub supported_parameters {
     );
 }
 
+=head3 default_severity
+
+High: the delete dies far from its cause, or deletes nothing and says
+nothing.
+
+Returns Int, the severity.
+
+    my $severity = $policy->default_severity();
+
+=cut
+
 sub default_severity { return $SEVERITY_HIGH }
-sub default_themes   { return qw{ bugs } }
-sub applies_to       { return 'PPI::Document' }
+
+=head3 default_themes
+
+C<bugs>.
+
+Returns a list of Str, the themes.
+
+    my @themes = $policy->default_themes();
+
+=cut
+
+sub default_themes { return qw{ bugs } }
+
+=head3 applies_to
+
+The document, because whether a delete is unsafe depends on the pragmas
+around it.
+
+Returns a list of Str, the classes of PPI element that L</violates> gets.
+
+    my @classes = $policy->applies_to();
+
+=cut
+
+sub applies_to { return 'PPI::Document' }
 
 =head3 violates
+
+One violation for each slice delete with keys that are not only literals,
+under a pragma that turns on C<delete>, at the word C<delete>.
+
+Returns a list of Perl::Critic::Violation objects, which is empty when no
+such delete is in the document.
+
+    my @violations = $policy->violates( $doc, $doc );
 
 =cut
 
