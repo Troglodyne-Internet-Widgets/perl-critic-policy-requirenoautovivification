@@ -3,16 +3,27 @@
 This file is the procedure for work in this repository.  The POD and the files
 named below say what the code is and how it is written.
 
-Perl-Critic-Policy-Variables-RequireNoAutovivification is one Perl::Critic
-policy.  It reports a nested dereference that reads, such as `$h{a}{b}` or
-`exists $h{a}{b}`, where no `no autovivification` is in scope, because the
-read creates `$h{a}` when it is missing.
+Perl-Critic-Policy-Variables-RequireNoAutovivification holds two Perl::Critic
+policies about the `autovivification` pragma.
 
-The rule lives in two files.
-`lib/Perl/Critic/Policy/Variables/RequireNoAutovivification.pm`
-is the policy, and its POD is the specification.  `t/main.t` holds tables of
-snippets that must be reported and snippets that must not.  A change to the
-rule changes both files.
+- RequireNoAutovivification reports a nested dereference that reads, such as
+  `$h{a}{b}` or `exists $h{a}{b}`, where no `no autovivification` is in scope.
+  The read creates `$h{a}` when it is missing.
+- ProhibitSliceDeleteUnderNoAutovivification reports a slice delete, such as
+  `delete @h{@keys}`, where a `no autovivification` with the `delete` category
+  is in scope.  Version 0.18 of the pragma reads the wrong item of the stack
+  for such a delete.
+
+Each policy is a module under `lib/Perl/Critic/Policy/Variables/`, and its POD
+is the specification.  Its tables of snippets that must be reported and
+snippets that must not are in a test: `t/main.t` for
+RequireNoAutovivification, and
+`t/Perl-Critic-Policy-Variables-ProhibitSliceDeleteUnderNoAutovivification.t`
+for the other.  A change to a rule changes its module and its test.
+
+Both policies read the scope and the categories of the pragma through
+`lib/Perl/Critic/Autovivification.pm`.  A change to that module changes what
+both policies report, so run both tests.
 
 ## Read the code before you change it
 
@@ -40,6 +51,8 @@ if you raise or lower the floor, change the profile as well as the `use` lines.
 | | |
 |---|---|
 | `perldoc Perl::Critic::Policy::Variables::RequireNoAutovivification` | what this is for and how a caller uses it |
+| `perldoc Perl::Critic::Policy::Variables::ProhibitSliceDeleteUnderNoAutovivification` | the same, for the slice delete policy |
+| `perldoc Perl::Critic::Autovivification` | the functions that both policies use to read the scope of the pragma |
 | `.perlcriticrc` | the policies, which are the house style made enforceable |
 | `Changes` | what changed and when, per release |
 | `dist.ini` | the build, and what has to be installed to run it |
