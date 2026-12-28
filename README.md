@@ -4,7 +4,7 @@ Perl::Critic::Policy::Variables::RequireNoAutovivification - Say no autovivifica
 
 # VERSION
 
-version 0.001
+version 0.002
 
 # Perl::Critic::Policy::Variables::RequireNoAutovivification
 
@@ -149,18 +149,61 @@ equivalent_modules = My::Kit
 
 ### supported\_parameters
 
+`equivalent_modules`, as ["CONFIGURATION"](#configuration) describes it.
+
+Returns a list of HashRef, one for each parameter.
+
+```perl
+my @parameters = $policy->supported_parameters();
+```
+
 ### default\_severity
+
+Medium: the code works, and leaves a key behind that a later read can trip on.
+
+Returns Int, the severity.
+
+```perl
+my $severity = $policy->default_severity();
+```
 
 ### default\_themes
 
+`bugs`.
+
+Returns a list of Str, the themes.
+
+```perl
+my @themes = $policy->default_themes();
+```
+
 ### applies\_to
 
+The document, because whether a read is covered depends on the pragmas
+around it.
+
+Returns a list of Str, the classes of PPI element that ["violates"](#violates) gets.
+
+```perl
+my @classes = $policy->applies_to();
+```
+
 ### violates
+
+One violation for each read through an element that no pragma in scope
+covers, at the start of the read.
+
+Returns a list of Perl::Critic::Violation objects, which is empty when every
+such read is covered.
+
+```perl
+my @violations = $policy->violates( $doc, $doc );
+```
 
 # BUGS
 
 Please report any bugs or feature requests on the bugtracker website
-[https://github.com/teodesian/perl-critic-policy-requirenoautovivification/issues](https://github.com/teodesian/perl-critic-policy-requirenoautovivification/issues)
+[https://github.com/Troglodyne-Internet-Widgets/perl-critic-policy-requirenoautovivification/issues](https://github.com/Troglodyne-Internet-Widgets/perl-critic-policy-requirenoautovivification/issues)
 
 When submitting a bug or request, please include a test-file or a
 patch to an existing test-file that illustrates the bug or desired
@@ -172,9 +215,11 @@ Current Maintainers:
 
 - George S. Baugh <george@troglodyne.net>
 
-# CONTRIBUTOR
+# CONTRIBUTORS
 
-troglodyne-bot <morpheus@troglodyne.net>
+- troglodyne-bot <morpheus@troglodyne.net>
+- troglodyne-bot <troglodyne-bot@users.noreply.github.com>
+- troglodyne-robot <trogbot@troglodyne.net>
 
 # COPYRIGHT AND LICENSE
 
@@ -186,8 +231,10 @@ in the Software without restriction, including without limitation the rights
 to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
 copies of the Software, and to permit persons to whom the Software is
 furnished to do so, subject to the following conditions:
+
 The above copyright notice and this permission notice shall be included in all
 copies or substantial portions of the Software.
+
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
 FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
